@@ -7,20 +7,19 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace GgbCompiler;
 
-public class Compiler : ICompiler
+public sealed class Compiler : ICompiler
 {
-    protected static string RuntimeDirectory { get; set; }
+    private static string RuntimeDirectory { get; }
 
-    protected IList<SyntaxTree> trees;
-    protected IList<PortableExecutableReference> references;
+    private readonly List<SyntaxTree> _trees;
+    private readonly List<PortableExecutableReference> _references;
 
     static Compiler()
     {
         var mscorlib = typeof(object).GetTypeInfo().Assembly;
         var runtimeDirectory = Path.GetDirectoryName(mscorlib.Location);
-        if (runtimeDirectory is null) throw new InvalidOperationException("unable to locate .NET runtime");
 
-        RuntimeDirectory = runtimeDirectory;
+        RuntimeDirectory = runtimeDirectory ?? throw new InvalidOperationException("unable to locate .NET runtime");
     }
 
     /// <summary>
@@ -28,8 +27,8 @@ public class Compiler : ICompiler
     /// </summary>
     public Compiler()
     {
-        trees = new List<SyntaxTree>();
-        references = new List<PortableExecutableReference>();
+        _trees = [];
+        _references = [];
     }
 
     /// <inheritdoc />
@@ -39,7 +38,7 @@ public class Compiler : ICompiler
             throw new ArgumentException($"invalid {nameof(code)} provided", nameof(code));
         
         var tree = CSharpSyntaxTree.ParseText(code);
-        trees.Add(tree);
+        _trees.Add(tree);
     }
 
     /// <inheritdoc />
@@ -58,21 +57,15 @@ public class Compiler : ICompiler
         if (!File.Exists(filename))
             throw new ArgumentException($"assembly <{filename}> does not exist", nameof(filename));
         
-        references.Add(MetadataReference.CreateFromFile(filename));
+        _references.Add(MetadataReference.CreateFromFile(filename));
     }
 
     /// <inheritdoc />
     public void Generate(OutputKind outputKind, string destination, string baseName)
     {
-        Generate(outputKind, destination, baseName, null);
-    }
-
-    /// <inheritdoc />
-    public void Generate(OutputKind outputKind, string destination, string baseName, string? pdbName)
-    {
         AddDefaultReferences();
 
-        var extension = "exe";
+        string extension;
         switch (outputKind)
         {
             case OutputKind.ConsoleApplication:
@@ -95,27 +88,27 @@ public class Compiler : ICompiler
 
         var compilation = CSharpCompilation.Create(
             baseName,
-            trees,
-            references,
-            new CSharpCompilationOptions(outputKind)
+            _trees,
+            _references,
+            new(outputKind)
         );
         _ = compilation.Emit(Path.Combine(destination, filename), Path.Combine(destination, pdb));
         File.WriteAllText(Path.Combine(destination, runtime), GenerateRuntimeConfig());
     }
 
-    protected virtual void AddDefaultReferences()
+    private void AddDefaultReferences()
     {
-        var sysRuntime = Path.Combine(RuntimeDirectory, @"System.Runtime.dll");
+        var sysRuntime = Path.Combine(RuntimeDirectory, "System.Runtime.dll");
         
-        references.Add(MetadataReference.CreateFromFile(typeof(object).Assembly.Location));
-        references.Add(MetadataReference.CreateFromFile(typeof(Console).Assembly.Location));
-        references.Add(MetadataReference.CreateFromFile(sysRuntime));
+        _references.Add(MetadataReference.CreateFromFile(typeof(object).Assembly.Location));
+        _references.Add(MetadataReference.CreateFromFile(typeof(Console).Assembly.Location));
+        _references.Add(MetadataReference.CreateFromFile(sysRuntime));
     }
 
-    protected virtual string GenerateRuntimeConfig()
+    private static string GenerateRuntimeConfig()
     {
         using var stream = new MemoryStream();
-        using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
+        using var writer = new Utf8JsonWriter(stream, new() { Indented = true });
 
         writer.WriteStartObject();
         writer.WriteStartObject("runtimeOptions");

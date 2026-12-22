@@ -8,35 +8,31 @@ public class MainWindowViewModel : INotifyPropertyChanged
 {
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged;
-    
-    private IHighlightingDefinition? highlightingDefinition;
+
     public IHighlightingDefinition? HighlightingDefinition
     {
-        get => highlightingDefinition;
-        set
+        get;
+        init
         {
-            if (highlightingDefinition != value)
-            {
-                highlightingDefinition = value;
-                OnPropertyChanged(nameof(HighlightingDefinition));
-            }
+            if (field == value)
+                return;
+
+            field = value;
+            OnPropertyChanged(nameof(HighlightingDefinition));
         }
     }
 
-    public ReadOnlyCollection<IHighlightingDefinition>? HighlightingDefinitions
+    public static ReadOnlyCollection<IHighlightingDefinition>? HighlightingDefinitions
     {
         get
         {
             var manager = HighlightingManager.Instance;
-            if (manager != null)
-                return manager.HighlightingDefinitions;
-
-            return null;
+            return manager?.HighlightingDefinitions;
         }
     }
 
     private void OnPropertyChanged(string propertyName)
     {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        PropertyChanged?.Invoke(this, new(propertyName));
     }
 }
