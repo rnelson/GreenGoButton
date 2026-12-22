@@ -1,7 +1,10 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
+using Microsoft.CodeAnalysis;
 
 namespace GgbCompiler;
 
+[SuppressMessage("ReSharper", "UnusedMemberInSuper.Global")]
+[SuppressMessage("ReSharper", "UnusedMember.Global")]
 public interface ICompiler
 {
     /// <summary>
@@ -37,14 +40,4 @@ public interface ICompiler
     /// <param name="destination">The destination folder to save output file(s) to.</param>
     /// <param name="baseName">The base name for the destination assembly.</param>
     void Generate(OutputKind outputKind, string destination, string baseName);
-
-    /// <summary>
-    /// Compiles the code, creating an assembly of type <paramref name="outputKind"/> saved to
-    /// <paramref name="baseName"/>.
-    /// </summary>
-    /// <param name="outputKind">The type of output to generate.</param>
-    /// <param name="destination">The destination folder to save output file(s) to.</param>
-    /// <param name="baseName">The absolute path to save the compiled assembly to.</param>
-    /// <param name="baseName">The base name for the destination assembly.</param>
-    void Generate(OutputKind outputKind, string destination, string baseName, string? pdbName);
 }
